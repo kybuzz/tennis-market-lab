@@ -35,7 +35,7 @@ The last two rows show the favourite-longshot bias: long shots are priced much w
 pip install -r requirements.txt
 sh get_data.sh
 python analysis.py data
-python -m pytest
+python -m pytest tests
 ```
 
 ## How it works
