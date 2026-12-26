@@ -1,0 +1,9 @@
+quantity,value
+market_weight,1.03171
+market_se,0.01965
+elo_weight,-0.06969
+elo_se,0.01951
+matches,48381.0
+log_loss_gain,8e-05
+low,-4e-05
+high,0.00019

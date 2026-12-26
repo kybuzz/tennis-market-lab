@@ -1,0 +1,5 @@
+forecast,accuracy,log_loss,brier,behind_pinnacle,low,high
+Pinnacle closing odds,0.6791,0.58926,0.20277,0.0,0.0,0.0
+Average closing odds,0.67973,0.58949,0.20285,0.00023,-3e-05,0.00048
+"Elo, tuned",0.65587,0.61643,0.2142,0.02717,0.02532,0.02914
+"Elo, standard settings",0.65525,0.61862,0.21497,0.02936,0.02743,0.03141
