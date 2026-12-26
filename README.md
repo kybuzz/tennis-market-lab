@@ -98,4 +98,8 @@ python -m pytest tests
 
 The match results and odds come from two public repositories, [0xsimulacra/MLT](https://github.com/0xsimulacra/MLT) and [mpenn114/rss-wimbledon-2025](https://github.com/mpenn114/rss-wimbledon-2025).  The second takes its data from [tennis-data.co.uk](http://www.tennis-data.co.uk/alldata.php).  No match data is stored in this repo.
 
+## Related
+
+[What I learned running a team of AI agents](docs/running-a-team-of-ai-agents.md) describes the wider research project this analysis came out of.  The agent system itself is not in this repo.
+
 I built this with help from AI coding tools.
