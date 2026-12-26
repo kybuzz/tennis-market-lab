@@ -1,0 +1,10 @@
+rule,price,bets,return,low,high,completed_only,seasons_up,seasons
+Every favourite,pinnacle,58912,-0.02616,-0.03187,-0.02054,-0.02137,0,16
+Every underdog,pinnacle,58912,-0.04129,-0.05479,-0.02912,-0.05756,1,16
+Favourites at 1.25 or shorter,pinnacle,12975,-0.01152,-0.01836,-0.00487,-0.00464,3,16
+Underdogs at 5.00 or longer,pinnacle,9942,-0.13054,-0.17703,-0.08298,-0.17334,1,16
+Elo sees 5%+ value,pinnacle,40302,-0.05794,-0.07246,-0.0446,-0.0634,1,16
+Elo sees 20%+ value,pinnacle,19262,-0.08337,-0.10837,-0.06089,-0.09164,1,16
+Bet365 beats Pinnacle's fair price,bet365,6941,0.00581,-0.02084,0.03151,-0.00012,9,16
+Best price beats Pinnacle's fair price,best,50731,0.0251,0.01629,0.03343,0.02192,14,16
+"Same, ignoring prices 10%+ above Pinnacle",best,43741,0.01583,0.00782,0.02392,0.01618,12,16
