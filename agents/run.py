@@ -2,6 +2,7 @@
 
 Usage: python -m agents.run <data_dir> [--rounds 4] [--ideas 5] [--out results/agents]
                             [--coordinator provider:model] [--researcher ...] [--judge ...] [--challenger ...]
+                            [--confirm-from ledger.json]
 
 The coordinator sets each round's brief, the researcher proposes ideas, the judge screens them and the scorer tests
 them on the seasons the agents may see.  Ideas that pass are then scored once on the held-out seasons, attacked by the
@@ -61,6 +62,26 @@ def research_round(number, ledger, lab, team, ideas):
     return brief
 
 
+def challenge(reply, standing, lab, final=False):
+    """Run the attacks in the challenger's reply.  Returns those that were refused, unless this is the last try."""
+    refused = []
+    for item in reply.get("attacks", []) if isinstance(reply.get("attacks"), list) else []:
+        idea = standing.get(item.get("idea")) if isinstance(item, dict) else None
+        if idea is None or len(idea.setdefault("attacks", [])) >= MAX_ATTACKS:
+            continue
+        entry = {"why": str(item.get("why", "")), "attack": item.get("attack")}
+        try:
+            entry["attack"] = check_attack(entry["attack"])
+            entry["result"] = lab.run(idea["spec"], HOLDOUT, entry["attack"])
+        except ValueError as error:
+            entry["error"] = str(error)
+            if not final:
+                refused.append({"idea": idea["id"], **entry})
+                continue
+        idea["attacks"].append(entry)
+    return refused
+
+
 def confirm(ledger, lab, team):
     """Score survivors once on the held-out seasons, let the challenger attack them, and have the judge rule."""
     for idea in ledger:
@@ -73,17 +94,10 @@ def confirm(ledger, lab, team):
     record = show([{key: idea[key] for key in ("id", "reason", "spec", "discovery", "holdout")}
                    for idea in standing.values()])
     request = f"Ideas that passed:\n{record}\n\n" + roles.ATTACK.replace("{count}", str(MAX_ATTACKS))
-    for item in team["challenger"].ask("challenger", roles.CHALLENGER, request).get("attacks", []):
-        idea = standing.get(item.get("idea")) if isinstance(item, dict) else None
-        if idea is None or len(idea.setdefault("attacks", [])) >= MAX_ATTACKS:
-            continue
-        entry = {"why": str(item.get("why", "")), "attack": item.get("attack")}
-        try:
-            entry["attack"] = check_attack(entry["attack"])
-            entry["result"] = lab.run(idea["spec"], HOLDOUT, entry["attack"])
-        except ValueError as error:
-            entry["error"] = str(error)
-        idea["attacks"].append(entry)
+    refused = challenge(team["challenger"].ask("challenger", roles.CHALLENGER, request), standing, lab)
+    if refused:  # one chance to restate attacks that were not written in a form the scorer accepts
+        again = request + "\n\n" + roles.RETRY.replace("{errors}", show(refused))
+        challenge(team["challenger"].ask("challenger", roles.CHALLENGER, again), standing, lab, final=True)
 
     record = show([{key: idea.get(key, []) for key in ("id", "reason", "spec", "discovery", "holdout", "attacks")}
                    for idea in standing.values()])
@@ -92,9 +106,9 @@ def confirm(ledger, lab, team):
     for idea in standing.values():
         ruling = rulings.get(idea["id"], {})
         verdict = ruling.get("verdict") if ruling.get("verdict") in VERDICTS else "paper only"
-        broken = any(not a["result"]["passes"] for a in idea.get("attacks", []) if "result" in a)
-        if verdict == "holds" and broken:
-            verdict = "paper only"  # the judge cannot wave through an idea that an attack broke
+        results = [a["result"] for a in idea.get("attacks", []) if "result" in a]
+        if verdict == "holds" and not (results and all(result["passes"] for result in results)):
+            verdict = "paper only"  # the judge cannot wave through an idea that was broken or never attacked
         idea["status"], idea["ruling"] = verdict, str(ruling.get("why", "The judge gave no ruling."))
 
 
@@ -166,15 +180,17 @@ def report(ledger, briefs, conclusions, models):
                 halves = "; ".join(number(part, idea["spec"]["kind"]) for part in a["result"]["parts"])
                 lines.append(f"| `{name}` | {a['why']} | {halves} | {'yes' if a['result']['passes'] else 'no'} |")
             else:
+                few = a["result"]["n"] < MIN_N and (a["result"]["low"] or 0) > 0
                 lines.append(f"| `{name}` | {a['why']} | {number(a['result'], idea['spec']['kind'])} | "
-                             f"{'yes' if a['result']['passes'] else 'no'} |")
+                             f"{'yes' if a['result']['passes'] else f'no, fewer than {MIN_N}' if few else 'no'} |")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 
-def run(lab, team, rounds=4, ideas=5):
-    ledger, briefs = [], []
-    for round_number in range(1, rounds + 1):
+def run(lab, team, rounds=4, ideas=5, research=None):
+    """`research` is the ideas and briefs of an earlier run, to repeat only the steps after proposing has ended."""
+    ledger, briefs = research or ([], [])
+    for round_number in range(1, rounds + 1) if research is None else ():
         briefs.append(research_round(round_number, ledger, lab, team, ideas))
     confirm(ledger, lab, team)
     return ledger, briefs, conclude(ledger, team)
@@ -188,14 +204,29 @@ def main():
     parser.add_argument("--out", default="results/agents")
     for role in ("coordinator", "researcher", "judge", "challenger"):
         parser.add_argument("--" + role, default=DEFAULT_MODEL)
+    parser.add_argument("--confirm-from", metavar="LEDGER",
+                        help="reuse the research rounds saved in this ledger.json and repeat only the later steps")
     args = parser.parse_args()
 
     log = []
     models = {role: getattr(args, role) for role in ("coordinator", "researcher", "judge", "challenger")}
     team = {role: Chat(name, log) for role, name in models.items()}
+    research = None
+    if args.confirm_from:
+        with open(args.confirm_from) as f:
+            saved = json.load(f)
+        research = ([{**seen([idea])[0], "screening": idea["screening"]} for idea in saved["ideas"]], saved["briefs"])
+        for idea in research[0]:
+            if "discovery" in idea:
+                idea["status"] = "passed discovery" if idea["discovery"]["passes"] else "failed discovery"
+        with open(os.path.join(os.path.dirname(args.confirm_from), "transcript.jsonl")) as f:
+            earlier = [json.loads(line) for line in f]
+        stop = next((i for i, entry in enumerate(earlier) if entry["role"] == "challenger"), len(earlier))
+        log.extend(earlier[:stop])  # what was said in the research rounds stays on the record
+
     os.makedirs(args.out, exist_ok=True)
     try:
-        ledger, briefs, conclusions = run(Lab.load(args.data), team, args.rounds, args.ideas)
+        ledger, briefs, conclusions = run(Lab.load(args.data), team, args.rounds, args.ideas, research)
     finally:  # keep the record of what was said even if a model or the network fails part-way
         with open(os.path.join(args.out, "transcript.jsonl"), "w") as f:
             f.writelines(json.dumps(entry) + "\n" for entry in log)

@@ -38,4 +38,4 @@ I stopped all three after round two, with no winner. In the one contest scored a
 
 The agents did not find a proven way to beat the market. The contribution is the method: how to get useful work from several AI agents and find out quickly when they are wrong.
 
-The agents did much of the research and wrote much of the code. The related tennis analysis is in [this repo](../README.md). It does not include the agent system.
+The agents did much of the research and wrote much of the code. The related tennis analysis is in [this repo](../README.md). It does not include the system described here. It does include [a small public rebuild](../agents) of the second design, run on public tennis data, with [its results](../results/agents).

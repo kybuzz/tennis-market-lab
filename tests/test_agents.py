@@ -84,7 +84,7 @@ def scripted_team(verdict):
                                  {"conclusions": [{"claim": "Only the best price paid.", "ideas": ["H1", "H77"]}]}]),
         "researcher": Scripted([proposals]),
         "judge": Scripted([decisions, {"verdicts": [{"idea": "H1", "verdict": verdict, "why": "Looks fine."}]}]),
-        "challenger": Scripted([attacks]),
+        "challenger": Scripted([attacks, {"attacks": [attacks["attacks"][1]]}]),  # asked again, still not valid
     }
 
 
@@ -97,6 +97,7 @@ def test_a_run_follows_the_rules(lab):
     assert "discovery" not in by_id["H3"] and "discovery" not in by_id["H4"]   # never tested
     assert "holdout" not in by_id["H2"]                                       # failed before the held-out seasons
     assert [("result" in a, "error" in a) for a in by_id["H1"]["attacks"]] == [(True, False), (False, True)]
+    assert "bribe the umpire" in team["challenger"].asked[1]["user"]           # told which attack was refused
     assert conclusions == [{"claim": "Only the best price paid.", "ideas": ["H1"]}]
 
     # Nothing from the held-out seasons reaches an agent while ideas are still being proposed.
@@ -115,3 +116,19 @@ def test_the_judge_can_uphold_an_idea_that_survives_its_attacks(lab):
     team["challenger"] = Scripted([{"attacks": [{"idea": "H1", "why": "Retirements.",
                                                  "attack": {"attack": "completed_only"}}]}])
     assert run(lab, team, rounds=1)[0][0]["status"] == "holds"
+
+
+def test_an_idea_nobody_managed_to_attack_cannot_hold(lab):
+    team = scripted_team("holds")
+    team["challenger"] = Scripted([{"attacks": []}])
+    assert run(lab, team, rounds=1)[0][0]["status"] == "paper only"
+
+
+def test_later_steps_can_be_repeated_from_saved_research(lab):
+    first = run(lab, scripted_team("holds"), rounds=1)
+    research = ([{**idea, "status": "passed discovery" if idea.get("discovery", {}).get("passes") else idea["status"]}
+                 for idea in seen(first[0])], first[1])
+    team = scripted_team("holds")
+    again = run(lab, {**team, "researcher": Scripted([]), "coordinator": Scripted(team["coordinator"].replies[1:])},
+                research=research)
+    assert [idea.get("holdout") for idea in again[0]] == [idea.get("holdout") for idea in first[0]]

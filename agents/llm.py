@@ -36,7 +36,8 @@ class Chat:
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
         request = urllib.request.Request(
             self.url + "/chat/completions", json.dumps(body).encode(),
-            {"Authorization": "Bearer " + os.environ[self.key_name], "Content-Type": "application/json"})
+            {"Authorization": "Bearer " + os.environ[self.key_name], "Content-Type": "application/json",
+             "User-Agent": "tennis-market-lab"})  # some providers refuse the default Python agent
         with urllib.request.urlopen(request, timeout=180) as response:
             return json.load(response)["choices"][0]["message"]["content"]
 

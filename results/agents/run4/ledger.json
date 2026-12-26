@@ -1,0 +1,1406 @@
+{
+ "models": {
+  "coordinator": "gemini:gemini-3.5-flash-lite",
+  "researcher": "gemini:gemini-3.5-flash-lite",
+  "judge": "gemini:gemini-3.5-flash-lite",
+  "challenger": "groq:openai/gpt-oss-120b"
+ },
+ "briefs": [
+  "We have not tested any ideas yet, so we should begin by establishing a baseline for each category. We will test a standard forecast model, a blend model, and a simple underdog betting rule using Pinnacle odds to ensure every kind of idea gets a fair initial test.",
+  "H1 and H3 failed decisively, while H2 showed a near-zero mean value, indicating standard Elo adds almost no predictive edge over Pinnacle closing odds. Let's test a betting rule using 'best' prices instead of Pinnacle to see if bookmaker price dispersion allows profitable underdog betting.",
+  "Idea H6 successfully passed discovery by using 'best' prices filtered for positive expected value against Pinnacle's fair probability. In the next round, we should test a variant of H6 that increases the min_value threshold to see if higher expected value filtering further improves returns, and also test a blend model variant with adjusted parameters.",
+  "We have successfully passed discovery with 'pinnacle_fair' value betting rules on underdogs using 'best' prices (H6 and H9). For the next round, let's explore whether combining tuned Elo probabilities as the value source instead of pinnacle_fair can further refine these profitable underdog bets, and test a wider range of K-factors and shrinkage parameters in forecast and blend models to see if we can significantly beat market log loss.",
+  "H6 and H9 proved that underdog bets using 'best' prices filtered by pinnacle_fair can pass discovery. We should now explore variations of these successful betting rules, such as testing different odds ranges, surface filters, or minimum value thresholds to optimize the positive return interval.",
+  "We have successfully found multiple passing betting rules on underdogs using 'best' prices with pinnacle_fair value filters (H6, H9, H21, H22). We should now test further refinements on these profitable betting spaces, such as combining surface filters with minimum value thresholds, while keeping our exploration across forecast and blend models balanced.",
+  "We have established multiple winning betting rules exploiting 'best' prices with pinnacle_fair value filters across surfaces and tours. For the next round, we should explore whether combining these value-based underdog betting rules with a tuned Elo probability filter ('elo' value source with various thresholds) or testing tighter max_over_pinnacle limits can further refine our edge.",
+  "We have established several profitable betting rules using Pinnacle fair values and 'best' prices, but our forecast and blend models have not yet beaten the closing odds. The researcher should now test variants of blend models using different parameters and surface weights, while also pushing further on the successful betting rules by combining the tight max_over_pinnacle limit with specific surface and tour filters."
+ ],
+ "ideas": [
+  {
+   "id": "H1",
+   "round": 1,
+   "reason": "Establishing a baseline forecast model with standard Elo parameters to capture general player skill differences independent of the market.",
+   "spec": {
+    "kind": "forecast",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.4,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 35184,
+    "value": -0.0270716891847607,
+    "low": -0.02945956684571045,
+    "high": -0.02460181517624101,
+    "passes": false
+   },
+   "screening": "The reason clearly states the establishment of a baseline forecast model using standard Elo parameters, matching the forecast spec."
+  },
+  {
+   "id": "H2",
+   "round": 1,
+   "reason": "Establishing a baseline blend model that combines standard Elo probabilities with Pinnacle's closing odds to test if player ratings add orthogonal information to the market.",
+   "spec": {
+    "kind": "blend",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.4,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 24401,
+    "value": 5.190879497062611e-06,
+    "low": -0.00016744940205680244,
+    "high": 0.00017989844754711352,
+    "passes": false
+   },
+   "screening": "The reason correctly describes a baseline blend model combining Elo with Pinnacle closing odds, matching the blend spec."
+  },
+  {
+   "id": "H3",
+   "round": 1,
+   "reason": "Establishing a baseline betting rule on underdogs using Pinnacle prices to test if there is a systematic underdog bias in closing odds.",
+   "spec": {
+    "kind": "bet",
+    "price": "pinnacle",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "none",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 35032,
+    "value": -0.036760675953414,
+    "low": -0.05444500624523045,
+    "high": -0.020657996950205107,
+    "passes": false
+   },
+   "screening": "The reason explains the baseline betting rule targeting underdogs using Pinnacle prices, matching the bet spec."
+  },
+  {
+   "id": "H4",
+   "round": 2,
+   "reason": "Using 'best' prices for underdogs allows capturing positive expected value when recreational bookmakers lag behind Pinnacle's sharp closing prices, exploiting price dispersion in the wider market.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "none",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 34985,
+    "value": 0.006423324281835106,
+    "low": -0.012197296532914263,
+    "high": 0.023848488580197346,
+    "passes": false
+   },
+   "screening": "The proposal logically targets price dispersion by using 'best' prices for underdogs compared to the previously tested Pinnacle baseline."
+  },
+  {
+   "id": "H5",
+   "round": 2,
+   "reason": "Restricting 'best' price underdog bets to higher odds ranges where bookmaker margin inefficiency and favorite-longshot bias are typically more pronounced.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 2.0,
+    "max_odds": 1000.0,
+    "value": "none",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 34229,
+    "value": 0.0065426977124660585,
+    "low": -0.012437780303968258,
+    "high": 0.02425671278228274,
+    "passes": false
+   },
+   "screening": "The settings correctly restrict the 'best' price underdog bets to odds of 2.0 and above, matching the reasoning regarding the favorite-longshot bias."
+  },
+  {
+   "id": "H6",
+   "round": 2,
+   "reason": "Filtering 'best' price underdog bets using fair probability derived from Pinnacle's margin-free odds ensures we only bet when the highest available price exceeds the true implied probability.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "paper only",
+   "discovery": {
+    "n": 11399,
+    "value": 0.04028072637950696,
+    "low": 0.01201782125301649,
+    "high": 0.06800271396639042,
+    "passes": true
+   },
+   "screening": "The spec appropriately introduces 'pinnacle_fair' value filtering to match the reasoning of betting only when available prices exceed true implied probability.",
+   "holdout": {
+    "n": 7260,
+    "value": 0.05836225895316805,
+    "low": 0.021748449738612233,
+    "high": 0.09294432431924404,
+    "passes": true
+   },
+   "attacks": [
+    {
+     "why": "Using a single bookmaker's odds removes the best\u2011price advantage and may erase the edge.",
+     "attack": {
+      "attack": "price",
+      "price": "bet365"
+     },
+     "result": {
+      "n": 1498,
+      "value": 0.03279038718291055,
+      "low": -0.03796427288462166,
+      "high": 0.10327382692207314,
+      "passes": false
+     }
+    },
+    {
+     "why": "Capping at 1.1\u00d7 Pinnacle discards high\u2011margin outliers, possibly dropping the sample below the 300\u2011match threshold.",
+     "attack": {
+      "attack": "cap",
+      "max_over_pinnacle": 1.1
+     },
+     "result": {
+      "n": 5203,
+      "value": 0.04813569094753024,
+      "low": 0.010341131605466384,
+      "high": 0.08336168831760854,
+      "passes": true
+     }
+    },
+    {
+     "why": "Assuming all recorded odds are 5\u202f% worse than true reduces the expected value enough to break profitability.",
+     "attack": {
+      "attack": "haircut",
+      "percent": 5.0
+     },
+     "result": {
+      "n": 7260,
+      "value": 0.005444146005509578,
+      "low": -0.02933897274831843,
+      "high": 0.03829710810328179,
+      "passes": false
+     }
+    },
+    {
+     "why": "Removing retirements changes the outcome distribution and can eliminate the positive interval.",
+     "attack": {
+      "attack": "completed_only"
+     },
+     "result": {
+      "n": 7030,
+      "value": 0.04934992887624464,
+      "low": 0.011744224239462461,
+      "high": 0.08616323942501114,
+      "passes": true
+     }
+    }
+   ],
+   "ruling": "It failed the 5% haircut attack on the holdout set, indicating the edge is too slim to withstand a modest pricing friction."
+  },
+  {
+   "id": "H7",
+   "round": 2,
+   "reason": "Focusing 'best' price underdog betting exclusively on the ATP tour where higher liquidity and efficiency might still leave exploitable discrepancies at secondary bookmakers.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "none",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "ATP",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 18321,
+    "value": -0.0010867310736314432,
+    "low": -0.02773545851661822,
+    "high": 0.02515922111326439,
+    "passes": false
+   },
+   "screening": "The tour setting is correctly restricted to ATP, directly aligning with the stated reasoning to focus on men's tennis liquidity and secondary bookmaker discrepancies."
+  },
+  {
+   "id": "H8",
+   "round": 2,
+   "reason": "Targeting 'best' price underdog bets specifically on clay courts where surface variance is higher and recreational bookmaker pricing models may be less accurate.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "none",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Clay"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 10041,
+    "value": -0.0011801613385121366,
+    "low": -0.03501672399212847,
+    "high": 0.033891318729976985,
+    "passes": false
+   },
+   "screening": "The surface setting is correctly restricted to Clay, precisely matching the reasoning about surface variance and recreational pricing models on clay."
+  },
+  {
+   "id": "H9",
+   "round": 3,
+   "reason": "Increasing the min_value threshold above zero on 'best' price underdog bets filters out marginal edges and tests whether a higher required expected value increases profitability by taking only the most mispriced selections.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "paper only",
+   "discovery": {
+    "n": 3665,
+    "value": 0.06047203274215543,
+    "low": 0.005765548568585177,
+    "high": 0.11623443020742986,
+    "passes": true
+   },
+   "screening": "The reason logically corresponds to raising the min_value threshold to 0.05 on the successful pinnacle_fair value filter.",
+   "holdout": {
+    "n": 1973,
+    "value": 0.07788646730866704,
+    "low": 0.003908210059058663,
+    "high": 0.15690597710021417,
+    "passes": true
+   },
+   "attacks": [
+    {
+     "why": "Switching to Bet365\u2019s price instead of the best price may lower the calculated edge for the stricter min_value filter.",
+     "attack": {
+      "attack": "price",
+      "price": "bet365"
+     },
+     "result": {
+      "n": 241,
+      "value": 0.2049792531120331,
+      "low": 0.020328422972748905,
+      "high": 0.4290812717770034,
+      "passes": false
+     }
+    },
+    {
+     "why": "A tighter cap of 1.2\u00d7 Pinnacle further reduces the pool, testing whether the high min_value still holds.",
+     "attack": {
+      "attack": "cap",
+      "max_over_pinnacle": 1.2
+     },
+     "result": {
+      "n": 1608,
+      "value": 0.09090796019900502,
+      "low": 0.024076117772988303,
+      "high": 0.16293624250424496,
+      "passes": true
+     }
+    },
+    {
+     "why": "A 3\u202f% haircut assumes systematic over\u2011pricing, shrinking the profit margin for the high\u2011value filter.",
+     "attack": {
+      "attack": "haircut",
+      "percent": 3.0
+     },
+     "result": {
+      "n": 1973,
+      "value": 0.045549873289406954,
+      "low": -0.02620903624271314,
+      "high": 0.12219879778720773,
+      "passes": false
+     }
+    },
+    {
+     "why": "Dropping matches that end in retirement checks if the edge depends on those atypical outcomes.",
+     "attack": {
+      "attack": "completed_only"
+     },
+     "result": {
+      "n": 1914,
+      "value": 0.05920062695924762,
+      "low": -0.017962721730819017,
+      "high": 0.1382041765226663,
+      "passes": false
+     }
+    }
+   ],
+   "ruling": "It failed multiple attacks on the holdout set, including the 3% haircut and the completed_only filter."
+  },
+  {
+   "id": "H10",
+   "round": 3,
+   "reason": "Applying an even higher min_value threshold to 'best' price underdog bets ensures only bets with substantial theoretical edge are selected, maximizing the margin of safety against closing line efficiency.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.1,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 1252,
+    "value": 0.07238019169329064,
+    "low": -0.03409761140755334,
+    "high": 0.17670869708152318,
+    "passes": false
+   },
+   "screening": "The reason logically corresponds to further raising the min_value threshold to 0.1 to target higher edge selections."
+  },
+  {
+   "id": "H11",
+   "round": 3,
+   "reason": "Testing a blend model variant with a faster decay rate gives more weight to recent match results, which might capture short-term player form changes better than the default baseline parameters.",
+   "spec": {
+    "kind": "blend",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.2,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 24401,
+    "value": 0.00014702614639698655,
+    "low": -0.0001514758512347385,
+    "high": 0.00044822198272236605,
+    "passes": false
+   },
+   "screening": "The reason directly targets the decay parameter in the blend model to test faster form updates."
+  },
+  {
+   "id": "H12",
+   "round": 3,
+   "reason": "Testing a blend model variant with increased surface weighting allows the Elo rating system to better capture player-specific surface competencies when blending with Pinnacle's market odds.",
+   "spec": {
+    "kind": "blend",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.4,
+    "surface_weight": 0.8,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 24401,
+    "value": -1.3470370851099221e-06,
+    "low": -0.00015334540834998053,
+    "high": 0.00014640986253103158,
+    "passes": false
+   },
+   "screening": "The reason corresponds to adjusting the surface_weight parameter in the blend model to isolate surface-specific performance."
+  },
+  {
+   "id": "H13",
+   "round": 3,
+   "reason": "Restricting value-based underdog betting to the ATP tour combines the successful 'pinnacle_fair' value filter with the higher liquidity and cleaner price structures of the men's tour.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "ATP",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 6012,
+    "value": 0.03211410512308718,
+    "low": -0.0072070510503714985,
+    "high": 0.07165956286623743,
+    "passes": false
+   },
+   "screening": "The reason combines the successful value filter spec with a restriction to the ATP tour, which has not been tested with this exact combination."
+  },
+  {
+   "id": "H14",
+   "round": 4,
+   "reason": "Using tuned Elo probabilities as the value source instead of pinnacle_fair will test if proprietary model divergence from market prices identifies independent mispricings in underdog betting.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "elo",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 20814,
+    "value": -0.01780147977322958,
+    "low": -0.042335313324790305,
+    "high": 0.005511580899616724,
+    "passes": false
+   },
+   "screening": "The reason clearly explains testing Elo probabilities as the value source, matching the spec settings."
+  },
+  {
+   "id": "H15",
+   "round": 4,
+   "reason": "Applying a positive min_value threshold when using tuned Elo probabilities as the value source ensures we only bet when the model detects a substantial edge over best available odds.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "elo",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 18384,
+    "value": -0.010616840731070512,
+    "low": -0.03724174127080872,
+    "high": 0.01597366179785547,
+    "passes": false
+   },
+   "screening": "The reason specifies applying a positive min_value threshold with Elo values, perfectly aligning with the settings."
+  },
+  {
+   "id": "H16",
+   "round": 4,
+   "reason": "Testing a forecast model with a much higher K-factor allows player ratings to react more quickly to recent match performances, potentially improving predictive log loss against the closing market.",
+   "spec": {
+    "kind": "forecast",
+    "k": 500.0,
+    "offset": 5.0,
+    "decay": 0.4,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 35184,
+    "value": -0.045160304147733046,
+    "low": -0.04827858596852876,
+    "high": -0.04187150228830861,
+    "passes": false
+   },
+   "screening": "The reason outlines testing a forecast model with a higher K-factor, matching the spec."
+  },
+  {
+   "id": "H17",
+   "round": 4,
+   "reason": "Testing a blend model with increased shrinkage parameter helps regularize player ratings and prevents overfitting, which may improve log loss when combined with Pinnacle closing probabilities.",
+   "spec": {
+    "kind": "blend",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.4,
+    "surface_weight": 0.5,
+    "shrink": 1.2
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 24401,
+    "value": 5.190879497061865e-06,
+    "low": -0.00016744940205680242,
+    "high": 0.00017989844754711274,
+    "passes": false
+   },
+   "screening": "The reason discusses a blend model with increased shrinkage, matching the specified parameters."
+  },
+  {
+   "id": "H18",
+   "round": 4,
+   "reason": "Combining a higher K-factor with a lower decay rate in a forecast model tests whether a persistent memory of player skill combined with high update sensitivity captures market-beating signals.",
+   "spec": {
+    "kind": "forecast",
+    "k": 500.0,
+    "offset": 5.0,
+    "decay": 0.2,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 35184,
+    "value": -0.12764232147445317,
+    "low": -0.1334198667510548,
+    "high": -0.12149252529138901,
+    "passes": false
+   },
+   "screening": "The reason explains combining a higher K-factor with a lower decay rate in a forecast model, matching the spec."
+  },
+  {
+   "id": "H19",
+   "round": 5,
+   "reason": "Restricting best-price underdog bets with pinnacle_fair value filter to clay surfaces leverages the higher variance and potential pricing inaccuracies of recreational bookmakers on slow courts.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Clay"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 3320,
+    "value": 0.022569277108433754,
+    "low": -0.0315671327050981,
+    "high": 0.07530780956030934,
+    "passes": false
+   },
+   "screening": "The reason logically connects the pinnacle_fair value filter and best-price underdog betting to clay court surface variance."
+  },
+  {
+   "id": "H20",
+   "round": 5,
+   "reason": "Restricting best-price underdog bets with pinnacle_fair value filter to grass courts targets surfaces with fewer matches and higher upset volatility where bookmaker models may be less calibrated.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Grass"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 1220,
+    "value": 0.0507786885245902,
+    "low": -0.019522919391190618,
+    "high": 0.12122056290591535,
+    "passes": false
+   },
+   "screening": "The reason clearly matches the grass surface filter with underdog value betting on secondary bookmaker prices."
+  },
+  {
+   "id": "H21",
+   "round": 5,
+   "reason": "Restricting best-price underdog bets with pinnacle_fair value filter to hard courts tests the robustness of the value anomaly in the largest and most liquid tennis surface category.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Hard"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 6859,
+    "value": 0.046986441172182564,
+    "low": 0.008639163890723613,
+    "high": 0.08379833469901712,
+    "passes": true
+   },
+   "screening": "The reason targets hard courts using the previously validated pinnacle_fair value filter for underdogs.",
+   "holdout": {
+    "n": 4221,
+    "value": 0.021201137171286372,
+    "low": -0.025032155569611175,
+    "high": 0.06222999616567893,
+    "passes": false
+   }
+  },
+  {
+   "id": "H22",
+   "round": 5,
+   "reason": "Restricting best-price underdog bets with pinnacle_fair value filter to the WTA tour exploits potential pricing inefficiencies and higher sentiment-driven bias in women's tennis markets.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "WTA",
+    "surface": "any"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 5387,
+    "value": 0.04939483942825323,
+    "low": 0.010370682655503507,
+    "high": 0.08768421635297906,
+    "passes": true
+   },
+   "screening": "The reason proposes filtering the successful value underdog strategy specifically for the WTA tour.",
+   "holdout": {
+    "n": 3351,
+    "value": 0.050519247985675905,
+    "low": -2.2984177997280275e-05,
+    "high": 0.09843619692504219,
+    "passes": false
+   }
+  },
+  {
+   "id": "H23",
+   "round": 5,
+   "reason": "Combining the positive min_value threshold with the WTA tour filter tests whether filtering for high-value mispricings uncovers a profitable subset in women's tennis underdogs.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "WTA",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 1693,
+    "value": 0.08006497341996453,
+    "low": -0.002386293663955369,
+    "high": 0.1649108369293369,
+    "passes": false
+   },
+   "screening": "The reason combines the positive min_value threshold of H9 with the WTA tour filter to test for high-edge selections."
+  },
+  {
+   "id": "H24",
+   "round": 6,
+   "reason": "Combining the successful hard court filter (H21) with a positive minimum value threshold tests if filtering for higher expected value isolates an even more robust and profitable subset of hard court underdog bets.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Hard"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 2177,
+    "value": 0.0819935691318327,
+    "low": 0.00703413559751539,
+    "high": 0.15734603727002794,
+    "passes": true
+   },
+   "screening": "The reason logically combines the hard court surface filter from H21 with the positive min_value threshold from H9 into valid parameter settings.",
+   "holdout": {
+    "n": 1134,
+    "value": 0.03635802469135784,
+    "low": -0.05692396676594558,
+    "high": 0.1280097993346209,
+    "passes": false
+   }
+  },
+  {
+   "id": "H25",
+   "round": 6,
+   "reason": "Testing a forecast model with lower decay and balanced shrinkage helps preserve longer-term player baseline skills while maintaining stable predictions against closing market odds.",
+   "spec": {
+    "kind": "forecast",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.2,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 35184,
+    "value": -0.0518347726645971,
+    "low": -0.055154019687572026,
+    "high": -0.04825781544293003,
+    "passes": false
+   },
+   "screening": "The reason directly corresponds to modifying the decay parameter in the forecast specification."
+  },
+  {
+   "id": "H26",
+   "round": 6,
+   "reason": "Testing a blend model with lower offset allows the system to respond faster to match outcomes, potentially capturing additional predictive signal when combined with Pinnacle closing probabilities.",
+   "spec": {
+    "kind": "blend",
+    "k": 250.0,
+    "offset": 1.0,
+    "decay": 0.4,
+    "surface_weight": 0.5,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 24401,
+    "value": 2.90500784813705e-06,
+    "low": -0.00017987801874850938,
+    "high": 0.00018798466392806222,
+    "passes": false
+   },
+   "screening": "The reason matches the spec modification for the blend model by lowering the offset parameter."
+  },
+  {
+   "id": "H27",
+   "round": 6,
+   "reason": "Restricting best-price underdog bets with pinnacle_fair value to higher odds ranges (minimum odds of 2.0) on the WTA tour targets the intersection of recreational mispricing and favorite-longshot bias in women's tennis.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 2.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "WTA",
+    "surface": "any"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 5204,
+    "value": 0.05329554189085326,
+    "low": 0.012024142189168823,
+    "high": 0.09333251702321581,
+    "passes": true
+   },
+   "screening": "The reason matches the spec by combining the WTA tour filter with a minimum odds threshold of 2.0.",
+   "holdout": {
+    "n": 3202,
+    "value": 0.05010306058713313,
+    "low": -0.003322746122474337,
+    "high": 0.09999472807533054,
+    "passes": false
+   }
+  },
+  {
+   "id": "H28",
+   "round": 6,
+   "reason": "Restricting best-price underdog bets with pinnacle_fair value to higher odds ranges on hard courts tests whether longshot bias creates exploitable value in the largest surface category.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 2.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Hard"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 6643,
+    "value": 0.049772693060364345,
+    "low": 0.01213039998124453,
+    "high": 0.08597881723698535,
+    "passes": true
+   },
+   "screening": "The reason aligns with testing the hard court surface filter with a minimum odds threshold of 2.0.",
+   "holdout": {
+    "n": 4062,
+    "value": 0.02180945347119649,
+    "low": -0.02616736471693368,
+    "high": 0.06325684089834235,
+    "passes": false
+   }
+  },
+  {
+   "id": "H29",
+   "round": 7,
+   "reason": "Combining the high-odds filter (min_odds 2.0) with the positive minimum expected value threshold (min_value 0.05) on the WTA tour tests whether focusing on larger underdogs with verified statistical edge maximizes returns in women's tennis.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 2.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "WTA",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 1651,
+    "value": 0.07397334948516043,
+    "low": -0.008612309480428508,
+    "high": 0.1597070867579511,
+    "passes": false
+   },
+   "screening": "This proposal logically combines the proven WTA tour filter with high-odds and minimum-value constraints."
+  },
+  {
+   "id": "H30",
+   "round": 7,
+   "reason": "Combining the high-odds filter (min_odds 2.0) with the positive minimum expected value threshold (min_value 0.05) on hard courts tests if longshots with strong Pinnacle-fair value offer a robust edge on the most liquid surface.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 2.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Hard"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 2117,
+    "value": 0.07925838450637693,
+    "low": 0.0008658502416994877,
+    "high": 0.15915713291059305,
+    "passes": true
+   },
+   "screening": "This proposal correctly combines the successful hard court filter with high-odds and minimum-value constraints.",
+   "holdout": {
+    "n": 1097,
+    "value": 0.03139471285323604,
+    "low": -0.06471543091938677,
+    "high": 0.12720397270232245,
+    "passes": false
+   }
+  },
+  {
+   "id": "H31",
+   "round": 7,
+   "reason": "Testing a tighter max_over_pinnacle limit (1.3) on the proven baseline pinnacle_fair underdog betting rule checks if extreme price outliers in recreational bookmakers are noise that hurts performance rather than contributing to profit.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.3,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "paper only",
+   "discovery": {
+    "n": 11164,
+    "value": 0.04181207452525984,
+    "low": 0.015048420998242808,
+    "high": 0.06934112201204985,
+    "passes": true
+   },
+   "screening": "This tests a tighter max_over_pinnacle limit on the baseline underdog rule with a clear and distinct setting.",
+   "holdout": {
+    "n": 7129,
+    "value": 0.05202132136344504,
+    "low": 0.017924145642049576,
+    "high": 0.08428111437566219,
+    "passes": true
+   },
+   "attacks": [
+    {
+     "why": "Using the average market price instead of the best price tests robustness of the 1.3\u00d7 cap.",
+     "attack": {
+      "attack": "price",
+      "price": "average"
+     },
+     "result": {
+      "n": 209,
+      "value": 0.20942583732057407,
+      "low": 0.03308483893557421,
+      "high": 0.3786894519704433,
+      "passes": false
+     }
+    },
+    {
+     "why": "Applying a stricter 1.1\u00d7 Pinnacle cap may cut the sample size and nullify the positive interval.",
+     "attack": {
+      "attack": "cap",
+      "max_over_pinnacle": 1.1
+     },
+     "result": {
+      "n": 5203,
+      "value": 0.04813569094753024,
+      "low": 0.010341131605466384,
+      "high": 0.08336168831760854,
+      "passes": true
+     }
+    },
+    {
+     "why": "A 4\u202f% haircut simulates systematic price inflation, potentially wiping out the edge.",
+     "attack": {
+      "attack": "haircut",
+      "percent": 4.0
+     },
+     "result": {
+      "n": 7129,
+      "value": 0.009940468508907228,
+      "low": -0.022792820183632444,
+      "high": 0.04090986980063565,
+      "passes": false
+     }
+    },
+    {
+     "why": "Excluding retirements tests whether the profitability relies on those matches.",
+     "attack": {
+      "attack": "completed_only"
+     },
+     "result": {
+      "n": 6905,
+      "value": 0.04339608979000725,
+      "low": 0.008562927936986427,
+      "high": 0.07760543470991714,
+      "passes": true
+     }
+    }
+   ],
+   "ruling": "It failed the 4% haircut attack, showing vulnerability to slight reductions in available prices."
+  },
+  {
+   "id": "H32",
+   "round": 7,
+   "reason": "Combining the tuned Elo probability filter ('elo' value source) with a positive minimum value threshold and the successful hard court filter tests whether proprietary model disagreement can successfully isolate value on standard surfaces.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "elo",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "any",
+    "surface": "Hard"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 10437,
+    "value": -0.014094088339561125,
+    "low": -0.04743312519429729,
+    "high": 0.01813769536455325,
+    "passes": false
+   },
+   "screening": "This proposal combines the Elo value source with hard court and minimum value filters, which has not been tested."
+  },
+  {
+   "id": "H33",
+   "round": 7,
+   "reason": "Combining the tuned Elo probability filter with the WTA tour filter tests whether proprietary model edge over best prices is more pronounced in women's tennis due to higher player volatility.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "elo",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.67,
+    "tour": "WTA",
+    "surface": "any"
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 8790,
+    "value": 0.004856655290102447,
+    "low": -0.03104715618582951,
+    "high": 0.04104570663156855,
+    "passes": false
+   },
+   "screening": "This proposal combines the Elo value source with the WTA tour and minimum value filters, representing a novel test."
+  },
+  {
+   "id": "H34",
+   "round": 8,
+   "reason": "Applying the tight max_over_pinnacle limit of 1.3 (proven robust in H31) to hard court underdog bets with pinnacle_fair value checks if filtering out extreme price outliers improves the stability of hard court returns.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.3,
+    "tour": "any",
+    "surface": "Hard"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 6710,
+    "value": 0.04700745156482863,
+    "low": 0.010767251374094918,
+    "high": 0.08300172550720564,
+    "passes": true
+   },
+   "screening": "The spec correctly combines the hard surface filter with the 1.3 max_over_pinnacle limit tested separately in H21 and H31.",
+   "holdout": {
+    "n": 4159,
+    "value": 0.020622745852368354,
+    "low": -0.02337977733132615,
+    "high": 0.05945841585582675,
+    "passes": false
+   }
+  },
+  {
+   "id": "H35",
+   "round": 8,
+   "reason": "Applying the tight max_over_pinnacle limit of 1.3 to WTA underdog bets with pinnacle_fair value tests whether filtering extreme price discrepancies enhances profitability in women's tennis markets.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.3,
+    "tour": "WTA",
+    "surface": "any"
+   },
+   "status": "paper only",
+   "discovery": {
+    "n": 5287,
+    "value": 0.052453187062606335,
+    "low": 0.014100156584396385,
+    "high": 0.0904084195977883,
+    "passes": true
+   },
+   "screening": "The spec correctly combines the WTA tour filter with the 1.3 max_over_pinnacle limit from H22 and H31.",
+   "holdout": {
+    "n": 3279,
+    "value": 0.052451967063128935,
+    "low": 0.0022087631055125287,
+    "high": 0.10021611478975918,
+    "passes": true
+   },
+   "attacks": [
+    {
+     "why": "Bet365\u2019s odds may be less favorable for WTA underdogs than the best available odds.",
+     "attack": {
+      "attack": "price",
+      "price": "bet365"
+     },
+     "result": {
+      "n": 720,
+      "value": -0.012805555555555594,
+      "low": -0.10672964885199834,
+      "high": 0.08713281617511326,
+      "passes": false
+     }
+    },
+    {
+     "why": "A 1.1\u00d7 Pinnacle cap tightens the filter for women\u2019s events, checking if the edge survives.",
+     "attack": {
+      "attack": "cap",
+      "max_over_pinnacle": 1.1
+     },
+     "result": {
+      "n": 2349,
+      "value": 0.059625372498935694,
+      "low": 0.005184894825589559,
+      "high": 0.11382137236634202,
+      "passes": true
+     }
+    },
+    {
+     "why": "Applying a 3\u202f% haircut assumes recorded odds are overstated, testing robustness of the WTA edge.",
+     "attack": {
+      "attack": "haircut",
+      "percent": 3.0
+     },
+     "result": {
+      "n": 3279,
+      "value": 0.020878408051235052,
+      "low": -0.027857499787652867,
+      "high": 0.06720963134606639,
+      "passes": false
+     }
+    },
+    {
+     "why": "Removing retirements assesses whether the positive interval depends on those outcomes in the WTA tour.",
+     "attack": {
+      "attack": "completed_only"
+     },
+     "result": {
+      "n": 3161,
+      "value": 0.035703891173679184,
+      "low": -0.015067067914481567,
+      "high": 0.08342787986872272,
+      "passes": false
+     }
+    }
+   ],
+   "ruling": "It failed both the 3% haircut and the completed_only attack, meaning the apparent profit depends on fragile conditions."
+  },
+  {
+   "id": "H36",
+   "round": 8,
+   "reason": "Combining the tight max_over_pinnacle limit of 1.3 with the positive minimum expected value threshold (min_value 0.05) tests if removing extreme outliers while requiring a higher edge yields a cleaner and more profitable betting rule.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 1.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.05,
+    "max_over_pinnacle": 1.3,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "failed holdout",
+   "discovery": {
+    "n": 3448,
+    "value": 0.061270301624129865,
+    "low": 0.006611889991072826,
+    "high": 0.11837598836899992,
+    "passes": true
+   },
+   "screening": "The spec matches the stated reason by combining min_value 0.05 (H9) with max_over_pinnacle 1.3 (H31).",
+   "holdout": {
+    "n": 1850,
+    "value": 0.05017297297297294,
+    "low": -0.014788611043196597,
+    "high": 0.11486462882480714,
+    "passes": false
+   }
+  },
+  {
+   "id": "H37",
+   "round": 8,
+   "reason": "Combining the tight max_over_pinnacle limit of 1.3 with the high odds filter (min_odds 2.0) tests if longshot bets benefit from excluding suspicious price anomalies that exceed Pinnacle's market by more than 30%.",
+   "spec": {
+    "kind": "bet",
+    "price": "best",
+    "side": "underdog",
+    "min_odds": 2.0,
+    "max_odds": 1000.0,
+    "value": "pinnacle_fair",
+    "min_value": 0.0,
+    "max_over_pinnacle": 1.3,
+    "tour": "any",
+    "surface": "any"
+   },
+   "status": "paper only",
+   "discovery": {
+    "n": 10801,
+    "value": 0.04431626701231366,
+    "low": 0.017163360906876098,
+    "high": 0.07369826925978798,
+    "passes": true
+   },
+   "screening": "The spec correctly sets min_odds to 2.0 (H5/H27) and max_over_pinnacle to 1.3 (H31).",
+   "holdout": {
+    "n": 6850,
+    "value": 0.05455036496350366,
+    "low": 0.020431428290771405,
+    "high": 0.08792348484749489,
+    "passes": true
+   },
+   "attacks": [
+    {
+     "why": "Switching to the average price tests if the long\u2011shot filter still yields profit without the best odds.",
+     "attack": {
+      "attack": "price",
+      "price": "average"
+     },
+     "result": {
+      "n": 192,
+      "value": 0.21901041666666674,
+      "low": 0.03327297131147543,
+      "high": 0.4026800670016749,
+      "passes": false
+     }
+    },
+    {
+     "why": "A 1.2\u00d7 Pinnacle cap further restricts price anomalies for high\u2011odds bets, possibly reducing the sample below significance.",
+     "attack": {
+      "attack": "cap",
+      "max_over_pinnacle": 1.2
+     },
+     "result": {
+      "n": 6583,
+      "value": 0.0679674920249127,
+      "low": 0.03213438563606522,
+      "high": 0.10293777831762752,
+      "passes": true
+     }
+    },
+    {
+     "why": "A 4\u202f% haircut simulates systematic over\u2011pricing, which could erode the edge of the 2.0+ odds filter.",
+     "attack": {
+      "attack": "haircut",
+      "percent": 4.0
+     },
+     "result": {
+      "n": 6850,
+      "value": 0.012368350364963424,
+      "low": -0.020385828840859502,
+      "high": 0.044406545453595056,
+      "passes": false
+     }
+    },
+    {
+     "why": "Dropping matches that end in retirement checks if the profit relies on those atypical outcomes for longshots.",
+     "attack": {
+      "attack": "completed_only"
+     },
+     "result": {
+      "n": 6633,
+      "value": 0.04578169757274236,
+      "low": 0.010731243289901144,
+      "high": 0.08194497264578858,
+      "passes": true
+     }
+    }
+   ],
+   "ruling": "It failed the 4% haircut attack on the holdout set, breaking its positive confidence interval."
+  },
+  {
+   "id": "H38",
+   "round": 8,
+   "reason": "Testing a blend model variant with intermediate surface weighting (surface_weight 0.3) explores whether a lower reliance on surface-specific Elo adjustments improves fitting against Pinnacle's closing odds.",
+   "spec": {
+    "kind": "blend",
+    "k": 250.0,
+    "offset": 5.0,
+    "decay": 0.4,
+    "surface_weight": 0.3,
+    "shrink": 1.0
+   },
+   "status": "failed discovery",
+   "discovery": {
+    "n": 24401,
+    "value": 8.9032390213086e-06,
+    "low": -0.00016338021295606348,
+    "high": 0.00018532776223434768,
+    "passes": false
+   },
+   "screening": "The spec introduces a new blend model parameter with surface_weight 0.3, which has not been tested previously."
+  }
+ ],
+ "conclusions": [
+  {
+   "claim": "Pure Elo forecasts and blend models fail to beat Pinnacle's closing odds across all tested parameters, indicating that closing odds already incorporate player skill information efficiently.",
+   "ideas": [
+    "H1",
+    "H2",
+    "H11",
+    "H12",
+    "H16",
+    "H17",
+    "H18",
+    "H25",
+    "H26",
+    "H38"
+   ]
+  },
+  {
+   "claim": "Simple underdog betting rules using Pinnacle or best available prices without value filtering yield negative returns due to the bookmaker's margin and favorite-longshot bias.",
+   "ideas": [
+    "H3",
+    "H4",
+    "H5",
+    "H7",
+    "H8",
+    "H13",
+    "H19",
+    "H20"
+   ]
+  },
+  {
+   "claim": "Filtering underdog bets using fair probability derived from Pinnacle's margin-free odds ('pinnacle_fair') successfully identifies positive expected value in discovery and holdout sets, but these edges are extremely slim and vulnerable to minor price haircuts or execution frictions.",
+   "ideas": [
+    "H6",
+    "H9",
+    "H21",
+    "H22",
+    "H24",
+    "H27",
+    "H28",
+    "H30",
+    "H31",
+    "H34",
+    "H35",
+    "H36",
+    "H37"
+   ]
+  },
+  {
+   "claim": "Proprietary Elo-based value filters for underdogs fail to discover profitable betting opportunities against market prices, reinforcing that model divergence from closing odds does not reliably indicate mispricing.",
+   "ideas": [
+    "H14",
+    "H15",
+    "H32",
+    "H33"
+   ]
+  }
+ ]
+}
