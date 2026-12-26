@@ -69,6 +69,45 @@ The next real test is forward: record live prices with timestamps, and count onl
 - **Retirements stay in.**  Dropping them would use something nobody knows before the match.  Leaving them out moves the favourites' return from -2.6% to -2.1%.  Here the player who advances wins the bet, although real bookmaker rules vary.
 - **Clean names.**  The sources spell 64 players more than one way (Del Potro J.M. and Del Potro J. M.), which would split their ratings.  Walkovers do not move ratings.
 
+## 4. Would a team of AI agents reach the same answers?
+
+The three results above came from tests I chose.  [`agents/`](agents) hands the same question to a small team of AI agents and lets them choose the tests.  They broadly agreed, with one gap.
+
+| Result above | What the agents found in 4 runs |
+|---|---|
+| 1. Elo loses to the market | All 4 runs.  No Elo setting they tried came close. |
+| 2. Elo adds nothing to the market | All 4 runs.  Every blend's interval included zero. |
+| 3. Betting on Elo's disagreements loses | All 4 runs.  No bet chosen by Elo passed. |
+| 3. The best price beats Pinnacle's fair price, on paper only | 1 run of 4.  The other three never tried that rule. |
+
+The team has four roles.  The coordinator, researcher and judge ran on Gemini, and the challenger ran on a different AI service (an open model hosted by Groq).
+
+- A **coordinator** sets each round's brief and writes the conclusions at the end.
+- A **researcher** proposes ideas, each with its reason written down before it is tested.
+- A **judge** that did no research screens proposals and rules on whatever passes.
+- A **challenger** tries to break every result that passes.
+- A **scorer**, which is ordinary code in [`agents/lab.py`](agents/lab.py), does all the arithmetic.  No agent can run code or change a test.
+
+The agents only see results from 2010 to 2018.  Seasons from 2019 on are held out and scored once per idea, after proposing has ended.  An idea passes only if its whole 95% interval is above zero on at least 300 bets, and every idea tested is counted.
+
+Three runs of four rounds tested 18 ideas each, and nothing passed.  One run of eight rounds tested 38 ideas.  In round two its researcher proposed backing underdogs at the best listed price whenever that beats Pinnacle's fair price.  That returned +4.0% (1.2% to 6.8%) on the seasons it could see and +5.8% (2.2% to 9.3%) on the held-out seasons.  The challenger then attacked it:
+
+| Attack | Held-out return | Survived |
+|---|---|---|
+| Take Bet365's price instead of the best one | +3.3% (-3.8% to +10.3%) | no |
+| Assume every price was 5% worse than recorded | +0.5% (-2.9% to +3.8%) | no |
+| Skip prices more than 1.1 times Pinnacle's | +4.8% (+1.0% to +8.3%) | yes |
+| Drop matches that ended in a retirement | +4.9% (+1.2% to +8.6%) | yes |
+
+The judge ruled it "paper only".  Four variants of the same rule got the same verdict, and nothing was ruled to hold.  The full record of every run, including what each agent was sent and what it replied, is in [`results/agents/`](results/agents).
+
+What this does and does not show:
+
+- **The agents did not find anything I had missed**, and with four rounds they missed the one result worth arguing about.  How much a run finds depends on how long it runs and on chance.
+- **The rules did the work.**  Once the best-price rule passed, the researcher proposed 18 more variants of it by tour, surface, odds range and size of the gap.  Thirteen ideas passed on the seasons it could see, where about one would by luck.  Only five passed again on the held-out seasons, and none survived the challenger.
+- **The first version of the checks had a hole.**  In the eight-round run the challenger first wrote three of every four attacks in a form the scorer refused, and the judge passed three ideas as "holds" on the one attack that ran.  Attacks are now sent back once to be restated, and an idea cannot hold unless it survives every attack that ran.  The research rounds of that run were kept and only the later steps were repeated.
+- **This is a new, small rebuild.**  It is not the private system described in [the write-up](docs/running-a-team-of-ai-agents.md), which was larger and ran for weeks.  It follows that system's second design.
+
 ## Run it
 
 ```bash
@@ -80,6 +119,13 @@ python -m pytest tests
 
 `get_data.sh` fetches fixed versions of the data, so the numbers above should reproduce exactly.  The full tables are in [`results/`](results).
 
+The agents need keys for the AI services they use.  Any service with an OpenAI-style chat API works, and each role can use a different one.  A run of four rounds makes about 15 requests and takes about three minutes.  Its results will differ from run to run.
+
+```bash
+export GEMINI_API_KEY=... GROQ_API_KEY=...
+python -m agents.run data --challenger groq:openai/gpt-oss-120b --out results/agents/mine
+```
+
 | File | What it does |
 |---|---|
 | `tennis_lab/data.py` | Loads and cleans the two sources |
@@ -87,6 +133,10 @@ python -m pytest tests
 | `tennis_lab/odds.py` | Removes the bookmaker's margin (proportional, power and Shin methods) |
 | `tennis_lab/stats.py` | Bootstrap intervals and the combined forecast |
 | `analysis.py` | Runs every test and writes `results/` |
+| `agents/lab.py` | The scorer: the tests agents can ask for, the held-out seasons and the pass mark |
+| `agents/roles.py` | What each agent is told |
+| `agents/run.py` | Runs the rounds, the held-out test, the attacks and the verdicts, then writes the report |
+| `agents/llm.py` | Sends requests to an AI service and records every exchange |
 
 ## Limits
 
@@ -100,6 +150,6 @@ The match results and odds come from two public repositories, [0xsimulacra/MLT](
 
 ## Related
 
-[What I learned running a team of AI agents](docs/running-a-team-of-ai-agents.md) describes the wider research project this analysis came out of.  The agent system itself is not in this repo.
+[What I learned running a team of AI agents](docs/running-a-team-of-ai-agents.md) describes the wider research project this analysis came out of.  That private system is not in this repo.  Section 4 above is a small public rebuild of its design.
 
 I built this with help from AI coding tools.

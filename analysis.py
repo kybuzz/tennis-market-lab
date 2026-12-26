@@ -77,6 +77,7 @@ def long_form(d):
         flip = (lambda p: p) if won else (lambda p: 1 - p)
         return pd.DataFrame({
             "year": d.year, "event": d.event, "status": d.status, "won": won,
+            "tour": d.get("tour"), "surface": d.get("Surface"), "average": d.get("Avg" + me),
             "pinnacle": d["PS" + me], "opponent": d["PS" + other], "bet365": d["B365" + me], "best": d["Max" + me],
             "p_elo": flip(d.p_tuned), "p_pin": flip(d.p_pin)})
     return pd.concat([side("W", "L", 1), side("L", "W", 0)], ignore_index=True)
